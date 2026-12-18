@@ -14,8 +14,11 @@ cp packages/sing-box-autoconf/*.apk packages/sing-box-nano/*.apk "$feed/"
 cp packages/sing-box-nano/build/sing-box-*.tar.gz "$feed/"
 cd "$feed"
 # Only locally built, unsigned packages enter this step.
-apk adbsign --allow-untrusted --sign-key "$keys/private" ./*.apk
+for package in ./*.apk; do
+	apk adbsign --allow-untrusted --sign-key "$keys/private" "$package"
+	apk --keys-dir "$keys/trusted" verify "$package"
+done
 apk --keys-dir "$keys/trusted" mkndx --sign-key "$keys/private" -o packages.adb ./*.apk
 apk --keys-dir "$keys/trusted" verify packages.adb ./*.apk
 chmod 755 ../.. .. .
-chmod 644 ../../archery.pem packages.adb ./*.apk
+chmod 644 ../../archery.pem packages.adb ./*.apk ./*.tar.gz
