@@ -4,6 +4,10 @@ Personal package repository for Arch Linux and OpenWrt.
 
 ## OpenWrt 25.12
 
+[`sing-box-nano`](packages/sing-box-nano/README.md) provides sing-box for
+ARM64 routers with the system TUN stack and Clash API. It replaces the
+standard package. Check any existing configuration before switching.
+
 [sing-box-autoconf](packages/sing-box-autoconf/README.md) updates the
 sing-box configuration from an HTTPS subscription. The build workflow
 signs the APK and index with a separate RSA key from the

@@ -24,15 +24,22 @@ jobs:
     runs-on: ubuntu-latest
     container: alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
     steps:
-      - run: apk add --no-cache git fakeroot coreutils
+      - run: apk add --no-cache git fakeroot coreutils curl tar
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build OpenWrt package
+      - name: Install Go cross compiler
+        run: |
+          curl -fsSL --retry 3 https://go.dev/dl/go1.26.10.linux-amd64.tar.gz -o /tmp/go.tar.gz
+          echo 'ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5  /tmp/go.tar.gz' | sha256sum -c -
+          tar -C /usr/local -xzf /tmp/go.tar.gz
+      - name: Build OpenWrt packages
         run: |
           adduser -D builder
-          chown -R builder:builder packages/sing-box-autoconf
+          chown -R builder:builder packages/sing-box-autoconf packages/sing-box-nano
           su builder -s /bin/sh -c 'fakeroot ./packages/sing-box-autoconf/build.sh'
+          su builder -s /bin/sh -c 'PATH=/usr/local/go/bin:$PATH ./packages/sing-box-nano/build.sh'
+          su builder -s /bin/sh -c 'fakeroot ./packages/sing-box-nano/build.sh package'
       - name: Sign and verify APK repository
         env:
           ARCHERY_APK_PRIVATE_KEY: ${{ secrets.ARCHERY_APK_PRIVATE_KEY }}

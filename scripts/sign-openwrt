@@ -10,7 +10,8 @@ cp keys/archery.pem "$keys/trusted/"
 feed=openwrt/25.12/aarch64_cortex-a53
 mkdir -p "$feed"
 cp keys/archery.pem openwrt/
-cp packages/sing-box-autoconf/*.apk "$feed/"
+cp packages/sing-box-autoconf/*.apk packages/sing-box-nano/*.apk "$feed/"
+cp packages/sing-box-nano/build/sing-box-*.tar.gz "$feed/"
 cd "$feed"
 # Only locally built, unsigned packages enter this step.
 apk adbsign --allow-untrusted --sign-key "$keys/private" ./*.apk
