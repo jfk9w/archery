@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+[ "$#" = 1 ] || exit 1
+case "$1" in
+	start|stop|restart)
+		/etc/init.d/sing-box "$1" ;;
+	enable|disable)
+		/etc/init.d/sing-box "$1" ;;
+	update)
+		exec /usr/libexec/sing-box-autoconf ;;
+	reload)
+		exec /etc/init.d/sing-box-autoconf restart ;;
+	logs)
+		logread -e 'sing-box' | tail -n 150 | sed -E 's#https?://[^ ]+#<URL>#g' ;;
+	*) exit 1 ;;
+esac

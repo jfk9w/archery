@@ -36,10 +36,12 @@ jobs:
       - name: Build OpenWrt packages
         run: |
           adduser -D builder
-          chown -R builder:builder packages/sing-box-autoconf packages/sing-box-nano
+          chown -R builder:builder packages/sing-box-autoconf packages/sing-box-nano packages/luci-app-sing-box
           su builder -s /bin/sh -c 'fakeroot ./packages/sing-box-autoconf/build.sh'
           su builder -s /bin/sh -c 'PATH=/usr/local/go/bin:$PATH ./packages/sing-box-nano/build.sh'
           su builder -s /bin/sh -c 'fakeroot ./packages/sing-box-nano/build.sh package'
+          su builder -s /bin/sh -c 'PATH=/usr/local/go/bin:$PATH ./packages/luci-app-sing-box/build.sh'
+          su builder -s /bin/sh -c 'fakeroot ./packages/luci-app-sing-box/build.sh package'
       - name: Sign and verify APK repository
         env:
           ARCHERY_APK_PRIVATE_KEY: ${{ secrets.ARCHERY_APK_PRIVATE_KEY }}

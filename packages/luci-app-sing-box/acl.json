@@ -1,0 +1,12 @@
+{
+  "luci-app-sing-box": {
+    "description": "Administer sing-box and its configuration subscription",
+    "read": {
+      "ubus": { "luci.sing-box": ["status"] }
+    },
+    "write": {
+      "ubus": { "luci.sing-box": ["configure"], "file": ["exec"] },
+      "file": { "/usr/libexec/luci-sing-box": ["exec"] }
+    }
+  }
+}
