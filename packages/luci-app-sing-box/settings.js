@@ -5,14 +5,17 @@
 'require ui';
 
 const status = rpc.declare({ object: 'luci.sing-box', method: 'status' });
+const subscription = rpc.declare({ object: 'luci.sing-box', method: 'subscription', reject: true });
 const configure = rpc.declare({ object: 'luci.sing-box', method: 'configure',
 	params: ['url', 'enabled', 'interval'] });
 
 return view.extend({
-	load: function() { return status(); },
-	render: function(s) {
-		const url = E('input', { type: 'password', autocomplete: 'new-password',
-			placeholder: s.configured ? _('Leave blank to keep current URL') : 'https://…' });
+	load: function() {
+		return Promise.all([status(), L.hasViewPermission() ? subscription().catch(() => null) : null]);
+	},
+	render: function([s, sub]) {
+		const url = E('input', { type: 'url', autocomplete: 'off', spellcheck: 'false',
+			style: 'width:100%;max-width:60em', placeholder: 'https://…', value: sub ? sub.url : '' });
 		const interval = E('input', { type: 'number', min: 60, max: 604800, value: s.interval });
 		const enabled = E('input', { type: 'checkbox' });
 		enabled.checked = s.enabled;
@@ -24,9 +27,9 @@ return view.extend({
 			click: ui.createHandlerFn(this, async () => {
 				if (action === 'reload') {
 					if (!interval.value || !interval.checkValidity()) throw new Error(_('Choose 60 to 604800 seconds.'));
-					const result = await configure(url.value.trim(), enabled.checked, Number(interval.value));
+					const current = url.value.trim();
+					const result = await configure(current === sub.url ? '' : current, enabled.checked, Number(interval.value));
 					if (!result.ok) throw new Error(_('Check the HTTPS subscription URL and interval.'));
-					url.value = '';
 				}
 				const result = await fs.exec('/usr/libexec/luci-sing-box', [action]);
 				if (result.code !== 0) throw new Error(_('Action failed. See Logs.'));
@@ -49,9 +52,10 @@ return view.extend({
 				E('h3', {}, _('Configuration subscription')),
 				row(_('Updater'), E('span', {}, s.polling ? _('Running') : _('Stopped'))),
 				row(_('Automatic updates'), enabled),
-				row(_('HTTPS URL'), url),
+				sub ? row(_('HTTPS URL'), url) : L.hasViewPermission()
+					? row(_('HTTPS URL'), _('Unable to read the URL. Sign in again to refresh permissions.')) : '',
 				row(_('Interval (seconds)'), interval),
-				row('', E('div', {}, [button(_('Save and apply'), 'reload'), ' ', button(_('Update now'), 'update')]))
+				sub ? row('', E('div', {}, [button(_('Save and apply'), 'reload'), ' ', button(_('Update now'), 'update')])) : ''
 			])
 		]);
 	},

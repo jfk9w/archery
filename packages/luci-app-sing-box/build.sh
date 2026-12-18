@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-version=1.0.0-r1
+version=1.0.0-r2
 rev=d6dfb9e652e1b6e9c34eb43d253cb5c33541081c
 if [ "${1:-}" != package ]; then
 	mkdir -p build

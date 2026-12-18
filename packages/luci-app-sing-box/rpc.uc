@@ -28,9 +28,14 @@ return {
 					boot: init_enabled('sing-box'),
 					polling: running(bus, name),
 					enabled: c.get(name, 'main', 'enabled') == '1',
-					interval: +c.get(name, 'main', 'interval') || 3600,
-					configured: !!c.get(name, 'main', 'url')
+					interval: +c.get(name, 'main', 'interval') || 3600
 				};
+			}
+		},
+		// The URL contains a credential. Only the write ACL grants this method.
+		subscription: {
+			call: function() {
+				return { url: cursor().get(name, 'main', 'url') || '' };
 			}
 		},
 		configure: {

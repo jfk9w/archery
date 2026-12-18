@@ -27,7 +27,8 @@ Install with `apk add luci-app-sing-box`. Log in to LuCI again after the
 installation so that rpcd grants the new permissions. Visit **Services →
 sing-box**. Dashboard shows live status and groups, Settings manages the
 service and subscription, and Logs shows recent sing-box log messages.
-The subscription URL is write-only in the UI. Leave it blank to keep it.
+Settings shows the current subscription URL only to users with write access.
+The URL contains a credential. Leave it blank to retain the stored URL.
 
 ## Access and updates
 
