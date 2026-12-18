@@ -1,0 +1,85 @@
+#!/bin/sh
+# With no argument perform a single update. procd supplies the polling interval.
+umask 077
+tag=sing-box-autoconf
+log() { logger -t "$tag" "$1"; }
+
+service_pid() {
+	ubus call service list '{"name":"sing-box"}' |
+		jsonfilter -e '@["sing-box"].instances["sing-box.main"].pid'
+}
+
+restart_checked() {
+	local old pid
+	old=$(service_pid)
+	/etc/init.d/sing-box restart >/dev/null 2>&1 || return 1
+	sleep 2
+	pid=$(service_pid)
+	[ -n "$pid" ] && [ "$pid" != "$old" ] || return 1
+	sleep 8
+	[ "$(service_pid)" = "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+rollback() {
+	pending=0
+	if mv -f "$target.previous" "$target" && restart_checked; then
+		log "Restored previous configuration"
+	else
+		log "Rollback failed, check sing-box immediately"
+	fi
+}
+
+cleanup() {
+	trap '' INT TERM HUP
+	[ "$pending" = 0 ] || rollback
+	rm -f "$download" "$stage"
+}
+
+update() (
+	exec 9>/var/run/sing-box-autoconf.lock
+	flock -n 9 || exit 1
+	[ "$(uci -q get "$tag.main.enabled")" = 1 ] || exit 0
+	url=$(uci -q get "$tag.main.url") || exit 1
+	# Keep the subscription token out of argv and reject curl config escapes.
+	case "$url" in
+		*[\"\\[:space:][:cntrl:]]*) exit 1;;
+		https://?*) ;;
+		*) exit 1;;
+	esac
+	target=$(uci -q get sing-box.main.conffile) || exit 1
+	[ -f "$target" ] && [ ! -L "$target" ] || exit 1
+	download=$(mktemp /tmp/sing-box-autoconf.XXXXXX) || exit 1
+	stage="$target.new.$$"
+	pending=0
+	trap cleanup EXIT
+	trap 'exit 1' INT TERM HUP
+	status=$(printf 'url = "%s"\n' "$url" |
+		curl -q -fs --proto '=https' --globoff --connect-timeout 10 --max-time 30 \
+			--max-filesize 4194304 -o "$download" -w '%{http_code}' -K -) || exit 1
+	[ "$status" = 200 ] && [ -s "$download" ] || exit 1
+	if cmp -s "$download" "$target"; then
+		log "Configuration unchanged"
+		exit 0
+	fi
+	jsonfilter -i "$download" -e "@.inbounds[0].type" 2>/dev/null | grep -q . || exit 1
+	sing-box check -c "$download" >/dev/null 2>&1 || { log "Rejected invalid configuration"; exit 1; }
+	[ -n "$(service_pid)" ] || exit 1
+	# Stage on the same filesystem and preserve the service user's read access.
+	cp -p "$target" "$stage" && cat "$download" >"$stage" &&
+		cmp -s "$download" "$stage" || exit 1
+	cp -p "$target" "$target.previous" || exit 1
+	pending=1
+	mv -f "$stage" "$target" && restart_checked || exit 1
+	pending=0
+	log "Applied new configuration"
+)
+
+if [ "$#" = 0 ]; then
+	update
+	exit $?
+fi
+while :; do
+	update || log "Update failed"
+	sleep "$1" &
+	wait $!
+done

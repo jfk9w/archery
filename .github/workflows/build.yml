@@ -20,6 +20,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  openwrt:
+    runs-on: ubuntu-latest
+    container: alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+    steps:
+      - run: apk add --no-cache git fakeroot coreutils
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build OpenWrt package
+        run: |
+          adduser -D builder
+          chown -R builder:builder packages/sing-box-autoconf
+          su builder -s /bin/sh -c 'fakeroot ./packages/sing-box-autoconf/build.sh'
+      - name: Sign and verify APK repository
+        env:
+          ARCHERY_APK_PRIVATE_KEY: ${{ secrets.ARCHERY_APK_PRIVATE_KEY }}
+        run: ./scripts/sign-openwrt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openwrt
+          path: openwrt/
+          if-no-files-found: error
+
   amneziawg-linux-lts:
     outputs:
       rebuilt: ${{ steps.result.outputs.rebuilt }}
@@ -262,7 +285,7 @@ jobs:
           if-no-files-found: error
 
   repository:
-    needs: [amneziawg-linux-lts, nvidia-open-lts-meta, caddy, ffmpeg-cuda-full]
+    needs: [amneziawg-linux-lts, nvidia-open-lts-meta, caddy, ffmpeg-cuda-full, openwrt]
     runs-on: ubuntu-latest
     container: archlinux:base-devel
 
@@ -275,6 +298,11 @@ jobs:
           pattern: '*'
           path: packages
           merge-multiple: true
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: openwrt
+          path: public/openwrt
 
       - name: Import repository signing key
         env:

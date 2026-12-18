@@ -1,6 +1,31 @@
 # archery
 
-Personal Arch Linux package repository.
+Personal package repository for Arch Linux and OpenWrt.
+
+## OpenWrt 25.12
+
+[sing-box-autoconf](packages/sing-box-autoconf/README.md) updates the
+sing-box configuration from an HTTPS subscription. The build workflow
+signs the APK and index with a separate RSA key from the
+`ARCHERY_APK_PRIVATE_KEY` Actions secret. The matching public key is
+tracked in `keys/archery.pem`. Increment the APK revision in
+`build.sh` for every package change.
+
+On aarch64_cortex-a53 routers, verify the key digest against a trusted
+copy before adding the feed. A trusted key can sign any package.
+
+```sh
+set -e
+base=https://jfk9w.github.io/archery/openwrt
+curl -fsS "$base/archery.pem" -o /tmp/archery.pem
+echo 'be536b5157ea5b11b57a26fc7da139f81bda2c97bab333476b2cf1ccaa225829  /tmp/archery.pem' | sha256sum -c -
+cp /tmp/archery.pem /etc/apk/keys/archery.pem
+echo "$base/25.12/aarch64_cortex-a53/packages.adb" > /etc/apk/repositories.d/archery.list
+apk update
+apk add sing-box-autoconf
+```
+
+
 
 ## Packages
 

@@ -1,0 +1,4 @@
+config subscription 'main'
+	option enabled '0'
+	option url ''
+	option interval '3600'

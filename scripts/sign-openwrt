@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+umask 077
+keys=$(mktemp -d)
+trap 'rm -rf "$keys"' EXIT
+printf '%s\n' "${ARCHERY_APK_PRIVATE_KEY:?}" > "$keys/private"
+unset ARCHERY_APK_PRIVATE_KEY
+mkdir "$keys/trusted"
+cp keys/archery.pem "$keys/trusted/"
+feed=openwrt/25.12/aarch64_cortex-a53
+mkdir -p "$feed"
+cp keys/archery.pem openwrt/
+cp packages/sing-box-autoconf/*.apk "$feed/"
+cd "$feed"
+# Only locally built, unsigned packages enter this step.
+apk adbsign --allow-untrusted --sign-key "$keys/private" ./*.apk
+apk --keys-dir "$keys/trusted" mkndx --sign-key "$keys/private" -o packages.adb ./*.apk
+apk --keys-dir "$keys/trusted" verify packages.adb ./*.apk
+chmod 755 ../.. .. .
+chmod 644 ../../archery.pem packages.adb ./*.apk

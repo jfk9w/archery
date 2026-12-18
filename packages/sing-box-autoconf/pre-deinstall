@@ -1,0 +1,4 @@
+#!/bin/sh
+/etc/init.d/sing-box-autoconf stop
+/etc/init.d/sing-box-autoconf disable
+exit 0
