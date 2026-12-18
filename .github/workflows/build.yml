@@ -5,6 +5,7 @@ on:
     paths:
       - packages/**
       - scripts/**
+      - '!scripts/build-netis-nx31'
       - .github/workflows/build.yml
   workflow_dispatch:
   schedule:

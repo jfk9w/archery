@@ -4,3 +4,4 @@
 packages/*/*.tar.gz
 src/
 pkg/
+/out/netis-nx31/

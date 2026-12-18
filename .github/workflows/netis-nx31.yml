@@ -1,0 +1,81 @@
+name: Build Netis NX31 firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/netis-nx31.yml
+      - firmware/netis-nx31/**
+      - scripts/build-netis-nx31
+      - keys/archery.pem
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release after the build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with OpenWrt ImageBuilder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk gettext libncurses-dev rsync unzip zstd
+          sudo useradd --create-home builder
+          sudo install -d -o builder -g builder /home/builder/archery
+          sudo cp -r scripts keys firmware /home/builder/archery/
+          sudo -Hu builder /home/builder/archery/scripts/build-netis-nx31 /home/builder/out
+          sudo cp -r /home/builder/out ./out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netis-nx31
+          path: out/
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: netis-nx31
+      - name: Verify downloaded image and manifest
+        id: verify
+        run: |
+          sha256sum -c SHA256SUMS
+          echo "image=$(sha256sum *.itb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum *.manifest | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Image SHA-256 ${{ steps.verify.outputs.image }}
+        run: test -s openwrt-*-squashfs-sysupgrade.itb
+      - name: Manifest SHA-256 ${{ steps.verify.outputs.manifest }}
+        run: wc -l *.manifest
+
+  publish:
+    needs: verify
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: netis-nx31
+      - name: Publish firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          image=(openwrt-*-squashfs-sysupgrade.itb)
+          tag="${image[0]%-squashfs-sysupgrade.itb}-$GITHUB_RUN_ID"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --latest=false --notes "Netis NX31 sysupgrade image built from $GITHUB_SHA." \
+            "${image[0]}" *.manifest SHA256SUMS

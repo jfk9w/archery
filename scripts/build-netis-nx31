@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+pins=$root/firmware/netis-nx31/sha256sums
+version=25.12.6
+target=mediatek/filogic
+feed=https://jfk9w.github.io/archery/openwrt/25.12/aarch64_cortex-a53
+builder=openwrt-imagebuilder-$version-mediatek-filogic.Linux-x86_64.tar.zst
+output=$(realpath -m "${1:-out/netis-nx31}")
+cache=$(realpath -m "${XDG_CACHE_HOME:-$HOME/.cache}/archery/netis-nx31")
+mkdir -p "$cache"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+
+while read -r hash file; do
+    case "$file" in
+        "$builder") url=https://downloads.openwrt.org/releases/$version/targets/$target ;;
+        *_v"$version"_aarch64_cortex-a53_mediatek_filogic.apk)
+            url=https://github.com/Slava-Shchipunov/awg-openwrt/releases/download/v$version ;;
+        *sing-box*.apk) url=$feed ;;
+        *) echo "Unexpected input: $file" >&2; exit 1 ;;
+    esac
+    if ! echo "$hash  $cache/$file" | sha256sum --check --status 2>/dev/null; then
+        curl -fsSL --retry 4 "$url/$file" -o "$file"
+        echo "$hash  $file" | sha256sum -c
+        mv "$file" "$cache/$file"
+    fi
+    cp "$cache/$file" .
+done < "$pins"
+sha256sum -c "$pins"
+
+mkdir ib
+tar -xf "$builder" -C ib --strip-components=1
+cd ib
+apk=staging_dir/host/bin/apk
+mkdir -p files/etc/apk/{keys,repositories.d}
+cp "$root/keys/archery.pem" files/etc/apk/keys/
+echo "$feed/packages.adb" > files/etc/apk/repositories.d/archery.list
+"$apk" --keys-dir "$PWD/files/etc/apk/keys" verify ../*sing-box*.apk
+cp ../*sing-box*.apk packages/
+# The release filenames encode the target. APK looks up name-version.apk.
+for file in ../*amneziawg*.apk; do
+    filename=$("$apk" adbdump "$file" | awk '/^  name: / {n=$2} /^  version: / {print n "-" $2 ".apk"}')
+    cp "$file" "packages/$filename"
+done
+
+packages=(
+    luci luci-ssl luci-app-attendedsysupgrade owut
+    amneziawg-tools kmod-amneziawg luci-proto-amneziawg
+    sing-box-nano sing-box-autoconf luci-app-sing-box kmod-nft-tproxy
+    luci-app-watchcat luci-mod-rpc bind-dig coreutils-base64 jq strace tcpdump vim-full
+)
+make image PROFILE=netis_nx31 PACKAGES="${packages[*]}" FILES="$PWD/files"
+
+cd bin/targets/"$target"
+prefix=openwrt-$version-mediatek-filogic-netis_nx31
+image=$prefix-squashfs-sysupgrade.itb
+manifest=$prefix.manifest
+test -s "$image"
+for pkg in "${packages[@]}"; do
+    grep -q "^$pkg " "$manifest" || { echo "Missing package: $pkg" >&2; exit 1; }
+done
+mkdir -p "$output"
+cp "$image" "$manifest" "$output/"
+cd "$output"
+sha256sum "$image" "$manifest" > SHA256SUMS
+sha256sum -c SHA256SUMS

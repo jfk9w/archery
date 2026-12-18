@@ -2,6 +2,29 @@
 
 Personal package repository for Arch Linux and OpenWrt.
 
+## Netis NX31 firmware
+
+Run `./scripts/build-netis-nx31` on x86_64 Linux with the OpenWrt ImageBuilder
+prerequisites. The default output directory is `out/netis-nx31/`. It contains
+the 25.12.6 sysupgrade image, package manifest and `SHA256SUMS`. The build
+never connects to a router. It includes the public Archery APK key and feed,
+AmneziaWG, the three sing-box packages below, LuCI and diagnostic tools.
+
+The **Build Netis NX31 firmware** workflow runs on firmware changes on
+`main` or by manual dispatch. It uploads those files as an artifact and
+checks the downloaded files. Select **publish** in a manual run on `main`
+to also create a GitHub release.
+Installation is manual. Back up the current configuration off the router,
+verify the checksum after copying the image to the router and run
+`sysupgrade -T /tmp/<image>.itb` before upgrading. This checks compatibility
+without flashing. Test VPN connectivity after reboot with local access available.
+
+For an update, change the version in the script and refresh
+[`firmware/netis-nx31/sha256sums`](firmware/netis-nx31/sha256sums).
+Use the matching mediatek/filogic release of AmneziaWG. Refresh Archery
+pins when the published APKs change. The official package feeds can change
+within a release, so compare the generated manifest before deployment.
+
 ## OpenWrt 25.12
 
 [`luci-app-sing-box`](packages/luci-app-sing-box/README.md) embeds the
