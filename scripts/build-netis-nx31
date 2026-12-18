@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Keep ImageBuilder file modes consistent across local and CI builds.
+umask 022
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 pins=$root/firmware/netis-nx31/sha256sums
