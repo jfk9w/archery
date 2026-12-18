@@ -10,8 +10,10 @@ const configure = rpc.declare({ object: 'luci.sing-box', method: 'configure',
 	params: ['url', 'enabled', 'interval'] });
 
 return view.extend({
-	load: function() {
-		return Promise.all([status(), L.hasViewPermission() ? subscription().catch(() => null) : null]);
+	load: async function() {
+		const s = await status();
+		const sub = s.autoconf && L.hasViewPermission() ? await subscription().catch(() => null) : null;
+		return [s, sub && typeof sub.url === 'string' ? sub : null];
 	},
 	render: function([s, sub]) {
 		const url = E('input', { type: 'url', autocomplete: 'off', spellcheck: 'false',
@@ -48,7 +50,7 @@ return view.extend({
 				])),
 				row(_('Start on boot'), button(s.boot ? _('Disable') : _('Enable'), s.boot ? 'disable' : 'enable'))
 			]),
-			E('div', { 'class': 'cbi-section' }, [
+			s.autoconf ? E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, _('Configuration subscription')),
 				row(_('Updater'), E('span', {}, s.polling ? _('Running') : _('Stopped'))),
 				row(_('Automatic updates'), enabled),
@@ -56,7 +58,7 @@ return view.extend({
 					? row(_('HTTPS URL'), _('Unable to read the URL. Sign in again to refresh permissions.')) : '',
 				row(_('Interval (seconds)'), interval),
 				sub ? row('', E('div', {}, [button(_('Save and apply'), 'reload'), ' ', button(_('Update now'), 'update')])) : ''
-			])
+			]) : ''
 		]);
 	},
 	handleSaveApply: null, handleSave: null, handleReset: null

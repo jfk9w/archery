@@ -6,7 +6,9 @@ Personal package repository for Arch Linux and OpenWrt.
 
 [`luci-app-sing-box`](packages/luci-app-sing-box/README.md) embeds the
 Dashboard in HTTP LuCI with session and ACL checks. It also provides
-service controls, subscription settings and logs.
+service controls and logs with any provider of `sing-box`. The embedded
+Dashboard requires sing-box 1.14 or later. Subscription settings appear
+when `sing-box-autoconf` is installed.
 
 [`sing-box-nano`](packages/sing-box-nano/README.md) provides sing-box for
 ARM64 routers with the system TUN stack and Clash API. It replaces the

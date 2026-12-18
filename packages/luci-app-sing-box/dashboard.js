@@ -1,8 +1,19 @@
 'use strict';
 'require view';
+'require rpc';
+
+const status = rpc.declare({ object: 'luci.sing-box', method: 'status' });
 
 return view.extend({
-	render: function() {
+	load: function() { return status(); },
+	render: function(s) {
+		const version = /\b(\d+)\.(\d+)\./.exec(s.version);
+		if (version && Number(version[1]) === 1 && Number(version[2]) < 14)
+			return E('p', {}, _('Dashboard requires sing-box 1.14 or later. Settings and Logs are still available.'));
+		if (!s.dashboard)
+			return E('p', {}, _('Configure the sing-box API on 127.0.0.1:9090 with a secret in the active JSON file to use Dashboard.'));
+		if (!s.running)
+			return E('p', {}, _('Start sing-box in Settings to use Dashboard.'));
 		if (location.protocol !== 'http:')
 			return E('p', {}, _('Open LuCI over HTTP to use this HTTP-only dashboard.'));
 		const url = 'http://' + location.hostname + ':9091/cgi-bin/luci/sing-box/';

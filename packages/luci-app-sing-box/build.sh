@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-version=1.0.0-r2
+version=1.0.0-r3
 rev=d6dfb9e652e1b6e9c34eb43d253cb5c33541081c
 if [ "${1:-}" != package ]; then
 	mkdir -p build
@@ -40,4 +40,4 @@ find "$root" -exec touch -d "@${SOURCE_DATE_EPOCH:-0}" {} +
 	--info name:luci-app-sing-box --info "version:$version" --info arch:aarch64_cortex-a53 \
 	--info 'description:LuCI session bridge and administration for sing-box' \
 	--info 'maintainer:Igor Kulkov <arch.i@sonc.top>' --info license:GPL-3.0-or-later \
-	--info 'depends:luci-base rpcd-mod-ucode sing-box-nano sing-box-autoconf'
+	--info 'depends:luci-base rpcd-mod-ucode sing-box'

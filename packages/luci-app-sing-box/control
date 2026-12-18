@@ -2,6 +2,16 @@
 set -eu
 [ "$#" = 1 ] || exit 1
 case "$1" in
+	start|restart|enable)
+		# Stock OpenWrt installs the service with its own UCI switch off.
+		if [ "$(uci -q get sing-box.main.enabled)" = 0 ]; then
+			uci set sing-box.main.enabled=1
+			uci commit sing-box
+		fi ;;
+	update|reload)
+		[ -x /usr/libexec/sing-box-autoconf ] && [ -x /etc/init.d/sing-box-autoconf ] || exit 1 ;;
+esac
+case "$1" in
 	start|stop|restart)
 		/etc/init.d/sing-box "$1" ;;
 	enable|disable)

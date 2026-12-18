@@ -1,14 +1,21 @@
 # luci-app-sing-box
 
 OpenWrt 25.12 on aarch64_cortex-a53. The [signed feed](../../README.md#openwrt-2512)
-contains the app and its dependencies. Use this on a trusted LAN with LuCI
+contains the app. Use this on a trusted LAN with LuCI
 over HTTP. This version does not embed HTTP content in HTTPS pages.
 
 ## Setup
 
+Install `luci-app-sing-box` with your preferred provider of `sing-box`.
+The stock `sing-box`, `sing-box-tiny` and Archery's `sing-box-nano` all
+satisfy the dependency. For example, run `apk add sing-box-tiny luci-app-sing-box`
+on a fresh router. Keep an existing compatible provider when upgrading.
+
+Settings and Logs work independently of the Dashboard. Dashboard requires
+the native API introduced in sing-box 1.14. Earlier versions show a notice.
 The gateway expects a static IPv4 address in `network.lan.ipaddr`, a
-`br-lan` device and a standard LuCI cookie path. Set the following
-service in the subscribed sing-box JSON, substituting a random secret.
+`br-lan` device and a standard LuCI cookie path. Add the following service
+to the JSON selected by `sing-box.main.conffile`, substituting a random secret.
 Keep the JSON readable only by the service administrator. Do not configure
 an external Dashboard listener.
 
@@ -23,10 +30,17 @@ an external Dashboard listener.
 }
 ```
 
-Install with `apk add luci-app-sing-box`. Log in to LuCI again after the
+Log in to LuCI again after the
 installation so that rpcd grants the new permissions. Visit **Services →
 sing-box**. Dashboard shows live status and groups, Settings manages the
-service and subscription, and Logs shows recent sing-box log messages.
+service, and Logs shows recent sing-box log messages.
+
+## Optional subscription
+
+Install `sing-box-autoconf` to show the subscription section in Settings.
+Reload the page after installing or removing it. A stopped updater still
+appears so that you can enable it. Removing it leaves the local sing-box
+configuration in use and hides the subscription controls.
 Settings shows the current subscription URL only to users with write access.
 The URL contains a credential. Leave it blank to retain the stored URL.
 
